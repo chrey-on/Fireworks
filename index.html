@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07091a" />
+  <title>KALYE 2027 — Online Paputok sa Kanto</title>
+  <meta name="description" content="Interactive Filipino New Year fireworks experience featuring Miss ko na sya, Goodbye Baltazar, Swarm It, and Goodbye Etivac — straight from Bocaue to your screen." />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Full-bleed Canvas 2D Midnight Kalye + Fireworks Stage -->
+    <canvas id="stage" class="stage-canvas" aria-label="Interactive Filipino New Year fireworks sky over a midnight neighborhood street"></canvas>
+
+    <!-- Subtle Film / Sulfur Grain Overlay -->
+    <div class="grain-overlay" aria-hidden="true"></div>
+
+    <!-- Top Floating Signage HUD -->
+    <header class="hud-top">
+      <div class="brand-sign" aria-label="Kalye 2027 Bocaue Online Stall">
+        <span class="brand-tag">BOCAUE • EST. KANTO</span>
+        <h1 class="brand-title">KALYE <span class="brand-year">2027</span></h1>
+      </div>
+
+      <div class="hud-controls" role="toolbar" aria-label="Show controls">
+        <button id="btn-finale" class="hud-btn hud-btn-finale" type="button" title="Media Noche Auto-Show (Space)" aria-label="Media Noche Show">
+          <span class="btn-dot" aria-hidden="true"></span>
+          <span class="btn-label btn-label-full">Media Noche Show</span>
+          <span class="btn-label btn-label-short">Finale</span>
+        </button>
+
+        <button id="btn-ambience" class="hud-btn" type="button" aria-pressed="false" title="Toggle Kalye Ambience (torotot, dog bark, night hum)">
+          <span class="btn-icon" aria-hidden="true">🎺</span>
+          <span class="btn-label">Kalye Vibe</span>
+        </button>
+
+        <button id="btn-mute" class="hud-btn hud-btn-icon" type="button" aria-pressed="false" aria-label="Mute sound" title="Mute / Unmute (M)">
+          <svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path class="vol-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path class="vol-wave vol-wave-2" d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            <line class="vol-mute-x" x1="22" y1="9" x2="16" y2="15"></line>
+            <line class="vol-mute-x" x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+        </button>
+
+        <button id="btn-shake" class="hud-btn hud-btn-icon" type="button" aria-pressed="true" aria-label="Toggle screen shake and flash" title="Toggle Screen Shake & Flash">
+          <svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Countdown / Finale Banner (hidden until Media Noche show starts) -->
+    <div id="finale-banner" class="finale-banner" role="status" aria-live="polite" hidden>
+      <div class="finale-kicker" id="finale-kicker">MEDIA NOCHE COUNTDOWN</div>
+      <div class="finale-main" id="finale-main">10</div>
+      <div class="finale-progress"><span id="finale-progress-bar"></span></div>
+    </div>
+
+    <!-- Playful Pinoy Gag Toast -->
+    <div id="toast-layer" class="toast-layer" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Subtle Hint Strip (hides after first launch) -->
+    <div id="sky-hint" class="sky-hint">
+      <span class="hint-pill">I-drag ang <strong>KATOL</strong> sa mitsa &bull; o i-click ang paputok / langit</span>
+    </div>
+
+    <!-- Floating Live Aim Crosshair indicator when dragging katol or hovering sky -->
+    <div id="katol-cursor" class="katol-cursor" aria-hidden="true" hidden>
+      <svg viewBox="0 0 64 64" width="58" height="58" class="katol-svg">
+        <!-- Coiled green mosquito coil stick holder / tip -->
+        <defs>
+          <radialGradient id="katolGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff8d6" />
+            <stop offset="35%" stop-color="#ff9933" />
+            <stop offset="70%" stop-color="#ff3b00" stop-opacity="0.7" />
+            <stop offset="100%" stop-color="#ff3b00" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <path d="M18 46 L40 24 C45 19 49 23 44 28 C39 33 31 32 34 26" stroke="#2d5a3b" stroke-width="5.5" stroke-linecap="round" fill="none" />
+        <path d="M18 46 L40 24 C45 19 49 23 44 28 C39 33 31 32 34 26" stroke="#4f8e5d" stroke-width="2.4" stroke-linecap="round" fill="none" />
+        <circle cx="17" cy="47" r="11" fill="url(#katolGlow)" />
+        <circle cx="17" cy="47" r="3.4" fill="#fff7d6" />
+      </svg>
+    </div>
+
+    <!-- Bottom Bocaue Wooden Stall Tray -->
+    <section class="stall-tray" aria-label="Paputok stall rack">
+      <div class="stall-awning" aria-hidden="true"></div>
+      <div class="stall-inner">
+        <!-- Left Katol Ignition Tool -->
+        <div class="katol-dock">
+          <button id="katol-handle" class="katol-handle" type="button" aria-label="Drag Katol to light a firework fuse" title="I-drag sa mitsa ng paputok!">
+            <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+              <circle cx="24" cy="24" r="17" fill="none" stroke="#3c7a4e" stroke-width="4" stroke-dasharray="92 15" stroke-linecap="round" />
+              <circle cx="24" cy="24" r="11.5" fill="none" stroke="#4c9661" stroke-width="3.6" stroke-dasharray="60 14" stroke-linecap="round" />
+              <circle cx="24" cy="24" r="6" fill="none" stroke="#62b478" stroke-width="3" stroke-dasharray="28 10" stroke-linecap="round" />
+              <circle cx="24" cy="24" r="2.2" fill="#2c5338" />
+              <circle cx="38" cy="14" r="6.5" fill="#ff7a18" opacity="0.45" />
+              <circle cx="38" cy="14" r="3.2" fill="#fff2b2" />
+            </svg>
+            <span class="katol-label">KATOL</span>
+            <span class="katol-sub">Drag to light</span>
+          </button>
+          <div class="mobile-counter" aria-hidden="true">
+            <span class="mobile-counter-lbl">NASINDI</span>
+            <span class="mobile-counter-val" id="shot-count-mobile">00</span>
+          </div>
+        </div>
+
+        <!-- 4 Signature Paputok Cards -->
+        <div id="stall-grid" class="stall-grid" role="list">
+          <!-- Populated dynamically by app.js from config.js + wrappers.js -->
+        </div>
+
+        <!-- Right Quick Stats / Stamp -->
+        <div class="stall-meta">
+          <div class="meta-counter" aria-label="Total fireworks lit">
+            <span class="meta-lbl">NASINDI</span>
+            <span class="meta-val" id="shot-count">00</span>
+          </div>
+          <div class="meta-safe">Para sa screen lang,<br />hindi sa kamay!</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Close-Up Bocaue Wrapper Inspector Modal -->
+    <div id="inspector-modal" class="inspector-modal" role="dialog" aria-modal="true" aria-labelledby="inspector-title" hidden>
+      <div class="inspector-backdrop" data-close-modal="true"></div>
+      <div class="inspector-card" id="inspector-card">
+        <button id="inspector-close" class="inspector-close" type="button" aria-label="Close wrapper preview">✕</button>
+        <div class="inspector-visual" id="inspector-visual"></div>
+        <div class="inspector-body">
+          <div class="inspector-stamp" id="inspector-stamp">CERTIFIED KALYE</div>
+          <h2 id="inspector-title" class="inspector-title"></h2>
+          <p id="inspector-subtitle" class="inspector-subtitle"></p>
+          <div class="inspector-specs" id="inspector-specs"></div>
+          <p id="inspector-warning" class="inspector-warning"></p>
+          <div class="inspector-actions">
+            <button id="inspector-fire" class="inspector-fire-btn" type="button">Sindihan Ngayon</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
