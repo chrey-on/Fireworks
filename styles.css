@@ -476,15 +476,69 @@ html, body {
   gap: 12px;
 }
 
-/* Katol Dock */
+/* Switchable Katol / Lusis Cursor Sprites */
+.katol-cursor .cursor-lusis {
+  display: none;
+}
+
+.app-shell.is-lusis-mode .katol-cursor .cursor-katol {
+  display: none;
+}
+
+.app-shell.is-lusis-mode .katol-cursor .cursor-lusis {
+  display: block;
+}
+
+.app-shell.is-lusis-mode .stage-canvas {
+  cursor: none;
+}
+
+/* Katol / Lusis Dock */
 .katol-dock {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 92px;
+}
+
+.tool-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(8, 6, 5, 0.72);
+  border: 1px solid rgba(255, 226, 173, 0.22);
+}
+
+.tool-tab {
+  border: 0;
+  border-radius: 5px;
+  padding: 3px 0;
+  background: transparent;
+  color: rgba(244, 234, 210, 0.65);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.tool-tab.is-active {
+  background: rgba(76, 150, 97, 0.42);
+  color: #e6ffe8;
+}
+
+.app-shell.is-lusis-mode .tool-tab.is-active {
+  background: rgba(255, 192, 56, 0.34);
+  color: #fff3b8;
 }
 
 .katol-handle {
-  width: 84px;
-  height: 128px;
+  width: 100%;
+  height: 100px;
   border-radius: 12px;
   border: 1.5px dashed rgba(126, 232, 143, 0.52);
   background: radial-gradient(circle at 50% 42%, rgba(56, 114, 71, 0.3), rgba(16, 24, 18, 0.85));
@@ -493,11 +547,28 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 8px 6px;
+  gap: 3px;
+  padding: 6px 5px;
   cursor: grab;
   touch-action: none;
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.katol-handle .dock-icon-lusis {
+  display: none;
+}
+
+.app-shell.is-lusis-mode .katol-handle {
+  border-color: rgba(255, 214, 82, 0.68);
+  background: radial-gradient(circle at 50% 42%, rgba(255, 174, 36, 0.25), rgba(24, 18, 10, 0.88));
+}
+
+.app-shell.is-lusis-mode .katol-handle .dock-icon-katol {
+  display: none;
+}
+
+.app-shell.is-lusis-mode .katol-handle .dock-icon-lusis {
+  display: block;
 }
 
 .katol-handle:hover {
@@ -1058,7 +1129,7 @@ html, body {
 
 @media (max-width: 960px) {
   .stall-inner {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 1fr;
     gap: 8px;
     padding: 10px 10px 10px;
   }
@@ -1067,23 +1138,71 @@ html, body {
     display: none;
   }
 
+  .katol-dock {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tool-toggle {
+    grid-template-columns: 1fr 1fr;
+    height: 40px;
+    align-items: stretch;
+  }
+
+  .tool-tab {
+    padding: 0 9px;
+    font-size: 9px;
+    display: grid;
+    place-items: center;
+  }
+
+  .katol-handle {
+    flex-direction: row;
+    width: 100%;
+    height: 40px;
+    gap: 8px;
+    padding: 4px 12px;
+  }
+
+  .katol-handle svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .katol-label {
+    font-size: 11px;
+  }
+
+  .katol-sub {
+    margin-left: auto;
+    font-size: 10.5px;
+  }
+
+  .mobile-counter {
+    display: inline-flex;
+    padding: 0 11px;
+  }
+
+  .stall-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
   .paputok-art {
-    flex: 0 0 58px;
-    width: 58px;
+    flex: 0 0 60px;
+    width: 60px;
     height: 92px;
   }
 
   .paputok-card {
-    height: 112px;
-  }
-
-  .katol-handle {
-    width: 68px;
-    height: 112px;
+    height: 108px;
   }
 
   .sky-hint {
-    bottom: calc(150px + var(--safe-bottom));
+    bottom: calc(286px + var(--safe-bottom));
   }
 }
 
@@ -1151,32 +1270,50 @@ html, body {
   }
 
   .katol-dock {
-    display: flex;
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
+  }
+
+  .tool-toggle {
+    grid-template-columns: 1fr 1fr;
+    height: 40px;
+    align-items: stretch;
+  }
+
+  .tool-tab {
+    padding: 0 7px;
+    font-size: 8.5px;
+    display: grid;
+    place-items: center;
   }
 
   .katol-handle {
-    flex: 1;
     flex-direction: row;
-    width: auto;
+    width: 100%;
     height: 40px;
-    gap: 8px;
-    padding: 4px 11px;
+    gap: 6px;
+    padding: 4px 9px;
   }
 
   .katol-handle svg {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .katol-label {
+    font-size: 10.5px;
   }
 
   .katol-sub {
-    margin-left: auto;
-    font-size: 10px;
+    display: none;
   }
 
   .mobile-counter {
     display: inline-flex;
+    padding: 0 9px;
   }
 
   .stall-grid {

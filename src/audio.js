@@ -174,12 +174,19 @@ export class PaputokAudio {
     }, Math.ceil(durationSec * 1000) + 60);
   }
 
-  _routeNode(node, wetAmount = 0.45) {
-    node.connect(this.dryGain);
+  _routeNode(node, wetAmount = 0.45, panValue = 0) {
+    let source = node;
+    if (panValue !== 0 && typeof this.ctx.createStereoPanner === 'function') {
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.value = Math.max(-0.9, Math.min(0.9, panValue));
+      node.connect(panner);
+      source = panner;
+    }
+    source.connect(this.dryGain);
     if (wetAmount > 0) {
       const send = this.ctx.createGain();
       send.gain.value = wetAmount;
-      node.connect(send);
+      source.connect(send);
       send.connect(this.wetGain);
     }
   }
@@ -253,6 +260,183 @@ export class PaputokAudio {
 
     src.start(now, Math.random() * 1.5, 0.05);
     this._trackVoice(0.06);
+  }
+
+  playLusisCrackle() {
+    if (!this._canSpawnVoice()) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.whiteBuffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 5000 + Math.random() * 3200;
+    bp.Q.value = 2.0;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.055, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    src.connect(bp);
+    bp.connect(g);
+    this._routeNode(g, 0.14, (Math.random() - 0.5) * 0.5);
+    src.start(now, Math.random() * 1.6, 0.06);
+    this._trackVoice(0.07);
+  }
+
+  playParolChime() {
+    if (!this._canSpawnVoice()) return;
+    const now = this.ctx.currentTime;
+    const notes = [880, 1174.66, 1396.91, 1760];
+    notes.forEach((freq, i) => {
+      const t = now + i * 0.055;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.05, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      osc.connect(g);
+      this._routeNode(g, 0.65, -0.2 + i * 0.15);
+      osc.start(t);
+      osc.stop(t + 0.7);
+      this._trackVoice(0.72);
+    });
+  }
+
+  playLampBuzz() {
+    if (!this._canSpawnVoice()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(120, now);
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 340;
+    bp.Q.value = 3.2;
+    g.gain.setValueAtTime(0.065, now);
+    g.gain.setValueAtTime(0.015, now + 0.08);
+    g.gain.setValueAtTime(0.075, now + 0.14);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    osc.connect(bp);
+    bp.connect(g);
+    this._routeNode(g, 0.25, 0.45);
+    osc.start(now);
+    osc.stop(now + 0.36);
+    this._trackVoice(0.38);
+  }
+
+  playLaundryFlump() {
+    if (!this._canSpawnVoice()) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.pinkBuffer;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(700, now);
+    lp.frequency.exponentialRampToValueAtTime(160, now + 0.22);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.14, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    src.connect(lp);
+    lp.connect(g);
+    this._routeNode(g, 0.3, -0.35);
+    src.start(now, Math.random() * 1.2, 0.26);
+    this._trackVoice(0.28);
+  }
+
+  playCarAlarm() {
+    if (!this._canSpawnVoice()) return;
+    const now = this.ctx.currentTime;
+    // Muffled distant "weep-weep-weep-woop" neighborhood car alarm gag
+    for (let i = 0; i < 4; i++) {
+      const t = now + i * 0.28;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      const bp = this.ctx.createBiquadFilter();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(i % 2 === 0 ? 740 : 960, t);
+      osc.frequency.linearRampToValueAtTime(i % 2 === 0 ? 1120 : 620, t + 0.2);
+      bp.type = 'bandpass';
+      bp.frequency.value = 1150;
+      bp.Q.value = 2.4;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.042, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.23);
+      osc.connect(bp);
+      bp.connect(g);
+      this._routeNode(g, 0.78, 0.6);
+      osc.start(t);
+      osc.stop(t + 0.25);
+      this._trackVoice(0.26);
+    }
+  }
+
+  playJeepneyHorn() {
+    if (!this._canSpawnVoice()) return;
+    const now = this.ctx.currentTime;
+    // Iconic Philippine jeepney "pot-pot-POOOOT!" dual-tone airhorn
+    const hits = [
+      { t: 0, dur: 0.11 },
+      { t: 0.16, dur: 0.11 },
+      { t: 0.34, dur: 0.36 },
+    ];
+    for (const h of hits) {
+      const st = now + h.t;
+      for (const f of [329.63, 415.3]) {
+        const osc = this.ctx.createOscillator();
+        const lp = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, st);
+        lp.type = 'lowpass';
+        lp.frequency.value = 1850;
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(0.055, st + 0.015);
+        g.gain.setValueAtTime(0.05, st + h.dur - 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + h.dur);
+        osc.connect(lp);
+        lp.connect(g);
+        this._routeNode(g, 0.62, 0);
+        osc.start(st);
+        osc.stop(st + h.dur + 0.03);
+        this._trackVoice(h.dur + 0.05);
+      }
+    }
+  }
+
+  playTanodWhistle() {
+    if (!this._canSpawnVoice()) return;
+    const now = this.ctx.currentTime;
+    // Pea-whistle trill + second sharp blow from Barangay Tanod!
+    const blows = [
+      { t: 0, dur: 0.24 },
+      { t: 0.32, dur: 0.38 },
+    ];
+    for (const b of blows) {
+      const st = now + b.t;
+      const osc = this.ctx.createOscillator();
+      const lfo = this.ctx.createOscillator();
+      const lfoG = this.ctx.createGain();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(2480, st);
+      lfo.frequency.value = 34;
+      lfoG.gain.value = 120;
+      lfo.connect(lfoG);
+      lfoG.connect(osc.frequency);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(0.068, st + 0.02);
+      g.gain.setValueAtTime(0.06, st + b.dur - 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + b.dur);
+      osc.connect(g);
+      this._routeNode(g, 0.72, -0.55);
+      osc.start(st);
+      lfo.start(st);
+      osc.stop(st + b.dur + 0.03);
+      lfo.stop(st + b.dur + 0.03);
+      this._trackVoice(b.dur + 0.05);
+    }
   }
 
   playCountdownTick(isFinal = false) {
@@ -463,33 +647,35 @@ export class PaputokAudio {
     const now = this.ctx.currentTime;
 
     if (fireworkId === 'miss-ko-na-sya') {
-      this._playNoiseBoom(now, 0.55 * scale, 950, 95, 1.35);
-      this._playSubDrop(now, 105, 42, 0.35 * scale, 0.42);
-      // Melancholic bittersweet minor-9th shimmer chord ("hugot bloom")
-      const notes = [293.66, 349.23, 440, 523.25, 659.25];
-      notes.forEach((freq, i) => {
+      this._playNoiseBoom(now, 0.5 * scale, 920, 95, 1.35);
+      this._playSubDrop(now, 105, 42, 0.32 * scale, 0.42);
+      // Bittersweet music-box minor-9th arpeggio ("hugot bloom")
+      const arp = [293.66, 349.23, 440, 523.25, 659.25, 523.25];
+      arp.forEach((freq, i) => {
+        const st = now + 0.05 + i * 0.11;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        osc.type = i < 2 ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(freq, now + 0.06);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.985, now + 1.9);
-        g.gain.setValueAtTime(0.0001, now + 0.06);
-        g.gain.linearRampToValueAtTime(0.048 * scale, now + 0.16);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.0);
+        osc.type = i === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, st);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.99, st + 1.55);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(0.052 * scale, st + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 1.65);
         osc.connect(g);
-        this._routeNode(g, 0.88);
-        osc.start(now + 0.06);
-        osc.stop(now + 2.05);
-        this._trackVoice(2.05);
+        this._routeNode(g, 0.88, -0.25 + i * 0.1);
+        osc.start(st);
+        osc.stop(st + 1.7);
+        this._trackVoice(1.75);
       });
-      this._playCrackles(now + 0.22, 1.4, 14, 0.065, 3600, 6200);
+      this._playCrackles(now + 0.28, 1.45, 14, 0.06, 3600, 6200);
       return;
     }
 
     if (fireworkId === 'goodbye-baltazar') {
-      // Massive chest-shaking trianggulo detonation + rolling Sinturon belt
-      this._playNoiseBoom(now, 1.0 * scale, 1100, 55, 2.35);
-      this._playSubDrop(now, 138, 24, 0.92 * scale, 0.62);
+      // Double-thump chest-shaking trianggulo detonation + rolling Sinturon belt
+      this._playNoiseBoom(now, 1.0 * scale, 1180, 52, 2.4);
+      this._playSubDrop(now, 142, 24, 0.94 * scale, 0.62);
+      this._playSubDrop(now + 0.12, 92, 28, 0.56 * scale, 0.55);
       // Sharp transient snap
       this._playNoiseBoom(now, 0.72 * scale, 4800, 600, 0.18);
       // Delayed rolling Sinturon ni Hudas echo across the street
@@ -501,7 +687,7 @@ export class PaputokAudio {
       // Hive pop opening burst
       this._playNoiseBoom(now, 0.58 * scale, 1800, 220, 0.75);
       this._playSubDrop(now, 160, 55, 0.4 * scale, 0.25);
-      // Chaotic angry hornet swarm buzz chorus
+      // Stereo-panned angry hornet swarm buzz chorus darting left & right!
       for (let i = 0; i < 4; i++) {
         const t = now + 0.08 + i * 0.09;
         const osc = this.ctx.createOscillator();
@@ -528,9 +714,10 @@ export class PaputokAudio {
         g.gain.linearRampToValueAtTime(0.075, t + 0.08);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
 
+        const pan = -0.75 + (i / 3) * 1.5;
         osc.connect(bp);
         bp.connect(g);
-        this._routeNode(g, 0.45);
+        this._routeNode(g, 0.45, pan);
         osc.start(t);
         lfo.start(t);
         osc.stop(t + 1.05);

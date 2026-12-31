@@ -26,6 +26,11 @@ class KalyeApp {
     this.btnAmbience = document.getElementById('btn-ambience');
     this.btnMute = document.getElementById('btn-mute');
     this.btnShake = document.getElementById('btn-shake');
+    this.brandTagEl = document.getElementById('brand-tag');
+    this.toolKatolBtn = document.getElementById('tool-katol');
+    this.toolLusisBtn = document.getElementById('tool-lusis');
+    this.dockLabel = document.getElementById('dock-label');
+    this.dockSub = document.getElementById('dock-sub');
 
     this.finaleBanner = document.getElementById('finale-banner');
     this.finaleKicker = document.getElementById('finale-kicker');
@@ -58,8 +63,10 @@ class KalyeApp {
     this.cardEls = new Map();
     this.cardTimers = new Set();
 
-    // Katol drag state
+    // Katol / Lusis tool & drag state
+    this.toolMode = 'katol'; // 'katol' | 'lusis'
     this.draggingKatol = false;
+    this.drawingLusis = false;
     this.katolPointerId = null;
     this.katolLastX = 0;
     this.katolLastY = 0;
@@ -67,10 +74,16 @@ class KalyeApp {
     this.fuseHeatStart = 0;
     this.fuseHeatTimer = null;
     this.lastSparkTick = 0;
+    this.lastLusisCrack = 0;
+
+    // Barangay Tanod spam alert tracker (auto-decays; zero permanent UI meter!)
+    this.heavyTimestamps = [];
+    this.tanodCooldownUntil = 0;
 
     // Media Noche auto-show state
     this.finaleRunning = false;
     this.finaleTimers = [];
+    this.clockInterval = null;
 
     // Respect prefers-reduced-motion as initial default for shake/strobing
     const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,6 +95,8 @@ class KalyeApp {
     this._buildStallCards();
     this._bindEvents();
     this._handleResize();
+    this._updateBrandCountdown();
+    this.clockInterval = window.setInterval(() => this._updateBrandCountdown(), 1000);
     this.engine.start();
 
     // Subtle visual-only opening sky blossom so judges immediately see magic on load
@@ -164,7 +179,7 @@ class KalyeApp {
       }
     });
 
-    // Clicking open sky launches selected paputok straight at cursor!
+    // Clicking open sky: check kalye easter eggs (Parol/Lamp/Sampayan), else launch or sparkler!
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.draggingKatol) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -172,12 +187,48 @@ class KalyeApp {
       const rect = this.canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
+
+      // Living kalye easter eggs!
+      const egg = this.engine.scene.hitTest(x, y);
+      if (egg) {
+        if (egg.kind === 'parol') {
+          this.audio.playParolChime();
+          this.engine.emitMiniSparkle(egg.x, egg.y, '#ffcf56', 18);
+          this.showToast('Chime! Swerteng bagong taon sa bahay niyo!', 'toast-item--swarm');
+        } else if (egg.kind === 'lamp') {
+          this.audio.playLampBuzz();
+          this.engine.emitMiniSparkle(egg.x, egg.y, '#ffe69a', 10);
+          this.showToast('Kuya Meralco, nagki-flicker na naman ‘yung poste!', 'toast-item--bomb');
+        } else if (egg.kind === 'sampayan') {
+          this.audio.playLaundryFlump();
+          this.showToast('Hala, ipasok na ‘yung sinampay bago mangamoy pulbura!', 'toast-item--hugot');
+        }
+        return;
+      }
+
+      if (this.toolMode === 'lusis' && y < this.engine.scene.horizonY - 4) {
+        this.drawingLusis = true;
+        this.katolLastX = e.clientX;
+        this.katolLastY = e.clientY;
+        this.katolCursor.hidden = false;
+        this._moveKatolVisual(e.clientX, e.clientY);
+        this.engine.emitLusisSpark(x, y, 0, 0);
+        this.audio.playLusisCrackle();
+        this._markLaunched();
+        return;
+      }
+
       if (y < this.engine.scene.horizonY - 12) {
         this._markLaunched();
         this.engine.launch(this.selectedId, x, y);
         this._incrementCounter();
+        this._trackHeavySpam(this.selectedId);
       }
     });
+
+    // Switchable Katol / Lusis dock buttons
+    this.toolKatolBtn?.addEventListener('click', () => this.setToolMode('katol'));
+    this.toolLusisBtn?.addEventListener('click', () => this.setToolMode('lusis'));
 
     // Tactile Katol drag-to-light Pointer Events
     this.katolHandle.addEventListener('pointerdown', (e) => this._startKatolDrag(e));
@@ -345,6 +396,7 @@ class KalyeApp {
 
       this.engine.launch(id, targetX, targetY);
       this._incrementCounter();
+      this._trackHeavySpam(id);
 
       this.cardStates.set(id, 'cooldown');
       if (card) card.classList.add('is-cooldown');
@@ -361,7 +413,72 @@ class KalyeApp {
   }
 
   /* ----------------------------------------------------------------------
-     Tactile Katol Drag-to-Light Interaction
+     Live Countdown to 2027 (inside .brand-tag — zero extra HUD boxes!)
+     ---------------------------------------------------------------------- */
+  _updateBrandCountdown() {
+    if (!this.brandTagEl) return;
+    const now = new Date();
+    const target = new Date('2027-01-01T00:00:00+08:00');
+    const diffMs = target.getTime() - now.getTime();
+    if (diffMs > 0 && diffMs < 1000 * 60 * 60 * 48) {
+      const totalSec = Math.floor(diffMs / 1000);
+      const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const ss = String(totalSec % 60).padStart(2, '0');
+      this.brandTagEl.textContent = `2027 IN ${hh}:${mm}:${ss}`;
+    } else if (diffMs <= 0 && diffMs > -1000 * 60 * 60 * 24 * 7) {
+      this.brandTagEl.textContent = 'HAPPY NEW YEAR 2027!';
+    } else {
+      this.brandTagEl.textContent = 'BOCAUE • EST. KANTO';
+    }
+  }
+
+  /* ----------------------------------------------------------------------
+     Barangay Tanod Patrol Spam Alert (auto-appears on rapid heavy blasts)
+     ---------------------------------------------------------------------- */
+  _trackHeavySpam(fireworkId) {
+    if (this.finaleRunning) return;
+    if (fireworkId !== 'goodbye-baltazar' && fireworkId !== 'goodbye-etivac') return;
+    const now = performance.now();
+    if (now < this.tanodCooldownUntil) return;
+
+    this.heavyTimestamps.push(now);
+    // Keep only heavy blasts within the last 9 seconds
+    this.heavyTimestamps = this.heavyTimestamps.filter((t) => now - t < 9000);
+    if (this.heavyTimestamps.length >= 4) {
+      this.heavyTimestamps.length = 0;
+      this.tanodCooldownUntil = now + 18000;
+      this.engine.scene.triggerTanodPatrol();
+      this.audio.playTanodWhistle();
+      this.showToast(
+        'PRRRRT! Sabi ni Kapitan, itigil na ‘yan — may tulog na sa kanto!',
+        'toast-item--etivac'
+      );
+    }
+  }
+
+  /* ----------------------------------------------------------------------
+     Switchable Tool Mode: Katol (fuse lighter) vs Lusis (sky sparkler)
+     ---------------------------------------------------------------------- */
+  setToolMode(mode) {
+    this.toolMode = mode === 'lusis' ? 'lusis' : 'katol';
+    const isLusis = this.toolMode === 'lusis';
+    this.shell.classList.toggle('is-lusis-mode', isLusis);
+    this.toolKatolBtn?.classList.toggle('is-active', !isLusis);
+    this.toolKatolBtn?.setAttribute('aria-selected', String(!isLusis));
+    this.toolLusisBtn?.classList.toggle('is-active', isLusis);
+    this.toolLusisBtn?.setAttribute('aria-selected', String(isLusis));
+    if (this.dockLabel) this.dockLabel.textContent = isLusis ? 'LUSIS' : 'KATOL';
+    if (this.dockSub) this.dockSub.textContent = isLusis ? 'Draw in sky' : 'Drag to light';
+    // Keep hidden until the pointer actually moves over the sky (prevents flash at 0,0)
+    this.katolCursor.hidden = true;
+    if (isLusis) {
+      this.showToast('LUSIS ON — gumuhit ka ng golden sparks sa langit!', 'toast-item--swarm');
+    }
+  }
+
+  /* ----------------------------------------------------------------------
+     Tactile Katol / Lusis Drag-to-Light & Sky Sparkler Drawing
      ---------------------------------------------------------------------- */
   _startKatolDrag(e) {
     if (this.draggingKatol) return;
@@ -396,6 +513,35 @@ class KalyeApp {
   }
 
   _onKatolMove = (e) => {
+    // Live Lusis golden hand-sparkler wand follows cursor across open sky only!
+    if (this.toolMode === 'lusis' && !this.draggingKatol) {
+      const overUI = Boolean(e.target && e.target.closest && e.target.closest('.hud-top, .inspector-modal, .stall-tray'));
+      const rect = this.canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      if (!overUI && this.modal.hidden && sy < this.engine.scene.horizonY + 8) {
+        this.katolCursor.hidden = false;
+        this._moveKatolVisual(e.clientX, e.clientY);
+        const vx = (e.clientX - this.katolLastX) * 14;
+        const vy = (e.clientY - this.katolLastY) * 14;
+        this.katolLastX = e.clientX;
+        this.katolLastY = e.clientY;
+        if (this.drawingLusis || e.pointerType === 'mouse') {
+          this.engine.emitLusisSpark(sx, sy, vx, vy);
+          const now = performance.now();
+          if (now - this.lastLusisCrack > 110 && (this.drawingLusis || Math.hypot(vx, vy) > 18)) {
+            this.audio.playLusisCrackle();
+            this.lastLusisCrack = now;
+          }
+        }
+      } else {
+        this.katolCursor.hidden = true;
+      }
+      if (!this.drawingLusis) return;
+      e.preventDefault();
+      return;
+    }
+
     if (!this.draggingKatol || e.pointerId !== this.katolPointerId) return;
     e.preventDefault();
 
@@ -437,6 +583,9 @@ class KalyeApp {
   };
 
   _onKatolUp = (e) => {
+    if (this.drawingLusis) {
+      this.drawingLusis = false;
+    }
     if (!this.draggingKatol || e.pointerId !== this.katolPointerId) return;
     const hitId = this._findCardUnderKatol(e.clientX, e.clientY);
     const inSky = e.clientY < this.engine.scene.horizonY - 12;
@@ -448,7 +597,7 @@ class KalyeApp {
     this.katolPointerId = null;
     this.shell.classList.remove('is-dragging-katol');
     this.katolHandle.classList.remove('is-active');
-    this.katolCursor.hidden = true;
+    this.katolCursor.hidden = this.toolMode !== 'lusis';
 
     if (this.fuseHeatTimer) {
       window.clearTimeout(this.fuseHeatTimer);
@@ -588,7 +737,7 @@ class KalyeApp {
 
     // Wave 4: Goodbye Etivac 4-act Cavite warzone finale!
     schedule(13400, () => {
-      setBanner('FINALE — 80000dB MODE', 'GOODBYE ETIVAC!', 88);
+      setBanner('FINALE — 80,000 dB MODE', 'GOODBYE ETIVAC!', 88);
       this.engine.launch('goodbye-etivac', window.innerWidth * 0.5, window.innerHeight * 0.26, { silentToast: true });
       this._incrementCounter();
     });
@@ -623,6 +772,7 @@ class KalyeApp {
   destroy() {
     this.stopFinale();
     if (this.welcomeTimer) window.clearTimeout(this.welcomeTimer);
+    if (this.clockInterval) window.clearInterval(this.clockInterval);
     for (const id of this.cardTimers) {
       window.clearTimeout(id);
       window.clearInterval(id);

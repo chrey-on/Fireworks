@@ -23,7 +23,7 @@
     <!-- Top Floating Signage HUD -->
     <header class="hud-top">
       <div class="brand-sign" aria-label="Kalye 2027 Bocaue Online Stall">
-        <span class="brand-tag">BOCAUE • EST. KANTO</span>
+        <span class="brand-tag" id="brand-tag">BOCAUE • EST. KANTO</span>
         <h1 class="brand-title">KALYE <span class="brand-year">2027</span></h1>
       </div>
 
@@ -69,13 +69,12 @@
 
     <!-- Subtle Hint Strip (hides after first launch) -->
     <div id="sky-hint" class="sky-hint">
-      <span class="hint-pill">I-drag ang <strong>KATOL</strong> sa mitsa &bull; o i-click ang paputok / langit</span>
+      <span class="hint-pill">I-drag ang <strong>KATOL</strong> sa mitsa &bull; o subukan ang <strong>LUSIS</strong> sparkler</span>
     </div>
 
-    <!-- Floating Live Aim Crosshair indicator when dragging katol or hovering sky -->
+    <!-- Floating Live Aim Crosshair indicator when dragging katol / drawing lusis -->
     <div id="katol-cursor" class="katol-cursor" aria-hidden="true" hidden>
-      <svg viewBox="0 0 64 64" width="58" height="58" class="katol-svg">
-        <!-- Coiled green mosquito coil stick holder / tip -->
+      <svg viewBox="0 0 64 64" width="58" height="58" class="katol-svg cursor-katol">
         <defs>
           <radialGradient id="katolGlow" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stop-color="#fff8d6" />
@@ -89,16 +88,34 @@
         <circle cx="17" cy="47" r="11" fill="url(#katolGlow)" />
         <circle cx="17" cy="47" r="3.4" fill="#fff7d6" />
       </svg>
+      <svg viewBox="0 0 64 64" width="58" height="58" class="katol-svg cursor-lusis">
+        <defs>
+          <radialGradient id="lusisGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="32%" stop-color="#ffe78a" />
+            <stop offset="68%" stop-color="#ff9d00" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#ff6600" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <line x1="17" y1="47" x2="48" y2="16" stroke="#9aa3ad" stroke-width="3" stroke-linecap="round" />
+        <line x1="17" y1="47" x2="31" y2="33" stroke="#d8b96a" stroke-width="4.5" stroke-linecap="round" />
+        <circle cx="17" cy="47" r="14" fill="url(#lusisGlow)" />
+        <path d="M17 36 L19 45 L28 47 L19 49 L17 58 L15 49 L6 47 L15 45 Z" fill="#fff9dc" opacity="0.92" />
+      </svg>
     </div>
 
     <!-- Bottom Bocaue Wooden Stall Tray -->
     <section class="stall-tray" aria-label="Paputok stall rack">
       <div class="stall-awning" aria-hidden="true"></div>
       <div class="stall-inner">
-        <!-- Left Katol Ignition Tool -->
+        <!-- Left Switchable Katol / Lusis Ignition Dock -->
         <div class="katol-dock">
+          <div class="tool-toggle" role="tablist" aria-label="Ignition tool">
+            <button id="tool-katol" class="tool-tab is-active" type="button" role="tab" aria-selected="true" title="Katol coil (drag to light fuse)">KATOL</button>
+            <button id="tool-lusis" class="tool-tab" type="button" role="tab" aria-selected="false" title="Lusis sparkler (draw golden sparks in the sky)">LUSIS</button>
+          </div>
           <button id="katol-handle" class="katol-handle" type="button" aria-label="Drag Katol to light a firework fuse" title="I-drag sa mitsa ng paputok!">
-            <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+            <svg class="dock-icon-katol" viewBox="0 0 48 48" width="38" height="38" aria-hidden="true">
               <circle cx="24" cy="24" r="17" fill="none" stroke="#3c7a4e" stroke-width="4" stroke-dasharray="92 15" stroke-linecap="round" />
               <circle cx="24" cy="24" r="11.5" fill="none" stroke="#4c9661" stroke-width="3.6" stroke-dasharray="60 14" stroke-linecap="round" />
               <circle cx="24" cy="24" r="6" fill="none" stroke="#62b478" stroke-width="3" stroke-dasharray="28 10" stroke-linecap="round" />
@@ -106,8 +123,14 @@
               <circle cx="38" cy="14" r="6.5" fill="#ff7a18" opacity="0.45" />
               <circle cx="38" cy="14" r="3.2" fill="#fff2b2" />
             </svg>
-            <span class="katol-label">KATOL</span>
-            <span class="katol-sub">Drag to light</span>
+            <svg class="dock-icon-lusis" viewBox="0 0 48 48" width="38" height="38" aria-hidden="true">
+              <line x1="12" y1="36" x2="36" y2="12" stroke="#9aa3ad" stroke-width="2.6" stroke-linecap="round" />
+              <line x1="22" y1="26" x2="36" y2="12" stroke="#e4bc5a" stroke-width="4.2" stroke-linecap="round" />
+              <circle cx="36" cy="12" r="9" fill="#ffae24" opacity="0.42" />
+              <path d="M36 2 L38 10 L46 12 L38 14 L36 22 L34 14 L26 12 L34 10 Z" fill="#fff8d4" />
+            </svg>
+            <span class="katol-label" id="dock-label">KATOL</span>
+            <span class="katol-sub" id="dock-sub">Drag to light</span>
           </button>
           <div class="mobile-counter" aria-hidden="true">
             <span class="mobile-counter-lbl">NASINDI</span>

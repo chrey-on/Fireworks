@@ -17,9 +17,27 @@ export class KalyeScene {
     this.roofEdges = [];
     this.seriesLights = [];
     this.parols = [];
+    this.reactiveWindows = [];
     this.lampPos = { x: 0, y: 0 };
     this.sampayan = null;
     this.horizonY = 0;
+
+    // Living neighborhood reactive state (zero UI clutter!)
+    this.maritesTimer = 0;
+    this.windowAlertTimer = 0;
+    this.carAlarmTimer = 0;
+    this.lampFlickerTimer = 0;
+    this.laundryEnergy = 0;
+    this.catTimer = 0;
+    this.tanodTimer = 0;
+    this.parolBoosts = [0, 0];
+    this.houseScale = 1;
+    this.h1W = 0;
+    this.h1Top = 0;
+    this.h2X = 0;
+    this.h2W = 0;
+    this.h2Top = 0;
+    this.carPos = { x: 0, y: 0 };
   }
 
   resize(width, height, dpr, trayHeight = 152) {
@@ -67,19 +85,33 @@ export class KalyeScene {
     this.roofEdges = [];
     this.seriesLights = [];
     this.parols = [];
+    this.reactiveWindows = [];
+    this.houseScale = houseScale;
 
     // Left hero house (sari-sari + second floor balcony + yero roof)
     const h1W = Math.min(w * 0.27, 250 * houseScale + 60);
     const h1Top = base - 104 * houseScale;
+    this.h1W = h1W;
+    this.h1Top = h1Top;
     this.roofEdges.push({ x1: -8, y1: h1Top + 18, x2: h1W * 0.56, y2: h1Top - 16 });
     this.roofEdges.push({ x1: h1W * 0.56, y1: h1Top - 16, x2: h1W + 10, y2: h1Top + 14 });
+    this.reactiveWindows.push({ x: 18, y: h1Top + 28 * houseScale, w: 26 * houseScale, h: 22 * houseScale, isMarites: false });
+    this.reactiveWindows.push({ x: 58 * houseScale, y: h1Top + 28 * houseScale, w: 26 * houseScale, h: 22 * houseScale, isMarites: true });
 
     // Right hero house (slanted corrugated yero overhang)
     const h2X = w - Math.min(w * 0.29, 270 * houseScale + 60);
     const h2W = w - h2X + 8;
     const h2Top = base - 94 * houseScale;
+    this.h2X = h2X;
+    this.h2W = h2W;
+    this.h2Top = h2Top;
     this.roofEdges.push({ x1: h2X - 10, y1: h2Top + 18, x2: h2X + h2W * 0.45, y2: h2Top - 22 });
     this.roofEdges.push({ x1: h2X + h2W * 0.45, y1: h2Top - 22, x2: w + 8, y2: h2Top + 12 });
+    this.reactiveWindows.push({ x: h2X + 24 * houseScale, y: h2Top + 26 * houseScale, w: 28 * houseScale, h: 20 * houseScale, isMarites: false });
+    this.reactiveWindows.push({ x: h2X + h2W * 0.5, y: h2Top + 26 * houseScale, w: 30 * houseScale, h: 22 * houseScale, isMarites: false });
+
+    // Parked curb car position (blinks hazard lights during car-alarm gag)
+    this.carPos = { x: Math.min(w - 42, h2X + h2W * 0.34), y: base - 10 * houseScale };
 
     // Low center neighbor roofs (keeps wide center sky open for fireworks!)
     const mid1X = w * 0.26;
@@ -357,6 +389,82 @@ export class KalyeScene {
     ctx.beginPath();
     ctx.ellipse(this.lampPos.x, base - 6, 95 * s, 10, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Subtle parked neighbor car silhouette on right curb (for car-alarm gag)
+    const cx = this.carPos.x;
+    const cy = this.carPos.y;
+    ctx.fillStyle = '#0c0f1e';
+    ctx.beginPath();
+    ctx.roundRect(cx - 26 * s, cy - 8 * s, 52 * s, 12 * s, 3);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - 16 * s, cy - 8 * s);
+    ctx.lineTo(cx - 8 * s, cy - 17 * s);
+    ctx.lineTo(cx + 12 * s, cy - 17 * s);
+    ctx.lineTo(cx + 19 * s, cy - 8 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(130, 175, 225, 0.14)';
+    ctx.fillRect(cx - 7 * s, cy - 14.5 * s, 17 * s, 5.5 * s);
+  }
+
+  /**
+   * Advances reactive neighborhood timers (Marites, windows, sampayan whip, car alarm, Tanod).
+   */
+  update(dt) {
+    if (this.maritesTimer > 0) this.maritesTimer = Math.max(0, this.maritesTimer - dt);
+    if (this.windowAlertTimer > 0) this.windowAlertTimer = Math.max(0, this.windowAlertTimer - dt);
+    if (this.carAlarmTimer > 0) this.carAlarmTimer = Math.max(0, this.carAlarmTimer - dt);
+    if (this.lampFlickerTimer > 0) this.lampFlickerTimer = Math.max(0, this.lampFlickerTimer - dt);
+    if (this.catTimer > 0) this.catTimer = Math.max(0, this.catTimer - dt);
+    if (this.tanodTimer > 0) this.tanodTimer = Math.max(0, this.tanodTimer - dt);
+    this.laundryEnergy *= Math.pow(0.16, dt);
+    for (let i = 0; i < this.parolBoosts.length; i++) {
+      this.parolBoosts[i] *= Math.pow(0.28, dt);
+    }
+  }
+
+  triggerNeighborhoodChaos(intensity = 1, includeCarAlarm = false) {
+    this.laundryEnergy = Math.min(1.8, this.laundryEnergy + 0.75 * intensity);
+    this.windowAlertTimer = Math.max(this.windowAlertTimer, 2.8 + intensity * 1.4);
+    if (intensity >= 0.9) {
+      this.maritesTimer = Math.max(this.maritesTimer, 3.8);
+      this.catTimer = Math.max(this.catTimer, 1.9);
+    }
+    if (includeCarAlarm) {
+      this.carAlarmTimer = Math.max(this.carAlarmTimer, 2.4);
+    }
+  }
+
+  triggerTanodPatrol() {
+    this.tanodTimer = 5.4;
+    this.windowAlertTimer = Math.max(this.windowAlertTimer, 5.0);
+    this.maritesTimer = Math.max(this.maritesTimer, 5.2);
+  }
+
+  /**
+   * Returns interactive easter-egg hit target ('parol' | 'lamp' | 'sampayan' | null).
+   */
+  hitTest(x, y) {
+    for (let i = 0; i < this.parols.length; i++) {
+      const p = this.parols[i];
+      if (Math.hypot(x - p.x, y - p.y) <= p.r * 1.35) {
+        this.parolBoosts[i] = Math.min(1.6, (this.parolBoosts[i] || 0) + 1.2);
+        return { kind: 'parol', x: p.x, y: p.y };
+      }
+    }
+    if (Math.hypot(x - this.lampPos.x, y - this.lampPos.y) <= 34) {
+      this.lampFlickerTimer = 1.6;
+      return { kind: 'lamp', x: this.lampPos.x, y: this.lampPos.y };
+    }
+    if (this.sampayan) {
+      const sp = this.sampayan;
+      if (x >= sp.x1 - 12 && x <= sp.x2 + 12 && y >= sp.y1 - 14 && y <= sp.y2 + 44) {
+        this.laundryEnergy = Math.min(1.8, this.laundryEnergy + 1.35);
+        return { kind: 'sampayan', x: (sp.x1 + sp.x2) * 0.5, y: sp.y1 + 10 };
+      }
+    }
+    return null;
   }
 
   /**
@@ -401,11 +509,14 @@ export class KalyeScene {
     }
     ctx.globalAlpha = 1;
 
-    // Sodium streetlamp volumetric cone
+    // Sodium streetlamp volumetric cone (supports Manila brownout click-flicker!)
     const lp = this.lampPos;
+    const lampDim = this.lampFlickerTimer > 0
+      ? (Math.sin(timeSec * 46) > 0.15 ? 0.18 : 0.92)
+      : 1;
     const cone = ctx.createRadialGradient(lp.x, lp.y, 2, lp.x, lp.y + 42, 118);
-    cone.addColorStop(0, 'rgba(255, 240, 190, 0.95)');
-    cone.addColorStop(0.14, 'rgba(255, 192, 92, 0.32)');
+    cone.addColorStop(0, `rgba(255, 240, 190, ${0.95 * lampDim})`);
+    cone.addColorStop(0.14, `rgba(255, 192, 92, ${0.32 * lampDim})`);
     cone.addColorStop(1, 'rgba(255, 170, 70, 0)');
     ctx.fillStyle = cone;
     ctx.beginPath();
@@ -413,19 +524,118 @@ export class KalyeScene {
     ctx.fill();
 
     // Lamp bulb dot
-    ctx.fillStyle = '#fff5cf';
+    ctx.fillStyle = lampDim > 0.5 ? '#fff5cf' : '#5e4b2b';
     ctx.beginPath();
     ctx.arc(lp.x, lp.y, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Sampayan clothesline with gently swaying laundry silhouettes
+    // Reactive startled neighborhood windows + Marites peeking silhouette!
+    if (this.windowAlertTimer > 0 || this.maritesTimer > 0) {
+      const wFade = Math.min(1, Math.max(this.windowAlertTimer, this.maritesTimer) * 0.8);
+      for (const win of this.reactiveWindows) {
+        ctx.save();
+        ctx.globalAlpha = wFade * 0.88;
+        ctx.fillStyle = win.isMarites ? '#ffbe6b' : '#ffcf7d';
+        ctx.fillRect(win.x, win.y, win.w, win.h);
+        if (win.isMarites && this.maritesTimer > 0) {
+          // Iconic Marites silhouette peeking with curler/bun + tiny glowing phone!
+          const mx = win.x + win.w * 0.52;
+          const my = win.y + win.h * 0.62;
+          ctx.fillStyle = '#24140d';
+          // Head & hair bun
+          ctx.beginPath();
+          ctx.arc(mx, my - 4, win.w * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(mx + win.w * 0.2, my - 9, win.w * 0.11, 0, Math.PI * 2);
+          ctx.fill();
+          // Shoulders
+          ctx.beginPath();
+          ctx.ellipse(mx, win.y + win.h + 2, win.w * 0.36, win.h * 0.36, 0, Math.PI, 0);
+          ctx.fill();
+          // Tiny phone screen glow
+          ctx.fillStyle = '#dff6ff';
+          ctx.fillRect(mx - win.w * 0.28, my + 1, 4, 5);
+        }
+        ctx.restore();
+      }
+    }
+
+    // Startled roof cat darting across left yero ridge on heavy blasts!
+    if (this.catTimer > 0) {
+      const prog = 1 - this.catTimer / 1.9;
+      const sx = this.h1W * (0.1 + prog * 0.72);
+      const peakX = this.h1W * 0.56;
+      const sy = sx < peakX
+        ? this.h1Top + 14 - (sx / Math.max(1, peakX)) * 30
+        : this.h1Top - 16 + ((sx - peakX) / Math.max(1, this.h1W - peakX)) * 28;
+      const hop = Math.abs(Math.sin(prog * Math.PI * 5)) * 10;
+      ctx.save();
+      ctx.translate(sx, sy - hop - 4);
+      ctx.fillStyle = '#090b16';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(7, -3, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      // Pointy ears & arched tail
+      ctx.beginPath();
+      ctx.moveTo(5, -6); ctx.lineTo(6, -10); ctx.lineTo(8, -6);
+      ctx.moveTo(8, -6); ctx.lineTo(10, -10); ctx.lineTo(10, -5);
+      ctx.fill();
+      ctx.strokeStyle = '#090b16';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-7, 0);
+      ctx.quadraticCurveTo(-12, -10, -8, -13);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Distant parked car hazard blinkers during car alarm gag
+    if (this.carAlarmTimer > 0 && Math.floor(timeSec * 6.5) % 2 === 0) {
+      const s = this.houseScale;
+      const cx = this.carPos.x;
+      const cy = this.carPos.y;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const ox of [-23 * s, 23 * s]) {
+        const g = ctx.createRadialGradient(cx + ox, cy - 2 * s, 1, cx + ox, cy - 2 * s, 22 * s);
+        g.addColorStop(0, 'rgba(255, 196, 48, 0.95)');
+        g.addColorStop(1, 'rgba(255, 120, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx + ox, cy - 2 * s, 22 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Low street Barangay Tanod patrol light wash (only on spam alert!)
+    if (this.tanodTimer > 0) {
+      const isBlue = Math.floor(timeSec * 8) % 2 === 0;
+      const g = ctx.createLinearGradient(0, this.horizonY - 90, 0, this.horizonY);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, isBlue ? 'rgba(40, 150, 255, 0.24)' : 'rgba(255, 42, 72, 0.24)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, this.horizonY - 90, this.width, 90);
+    }
+
+    // Sampayan clothesline with shockwave-whipping laundry silhouettes
     if (this.sampayan) {
       const sp = this.sampayan;
-      ctx.strokeStyle = 'rgba(210, 215, 230, 0.25)';
+      const whip = this.laundryEnergy;
+      ctx.strokeStyle = 'rgba(210, 215, 230, 0.28)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(sp.x1, sp.y1);
-      ctx.quadraticCurveTo((sp.x1 + sp.x2) * 0.5, (sp.y1 + sp.y2) * 0.5 + sp.sag, sp.x2, sp.y2);
+      ctx.quadraticCurveTo(
+        (sp.x1 + sp.x2) * 0.5,
+        (sp.y1 + sp.y2) * 0.5 + sp.sag + Math.sin(timeSec * 14) * whip * 5,
+        sp.x2,
+        sp.y2
+      );
       ctx.stroke();
 
       const items = [
@@ -437,7 +647,7 @@ export class KalyeScene {
         const it = items[i];
         const x = sp.x1 + (sp.x2 - sp.x1) * it.t;
         const y = sp.y1 + (sp.y2 - sp.y1) * it.t + Math.sin(it.t * Math.PI) * sp.sag * 0.5;
-        const sway = Math.sin(timeSec * 1.9 + i * 1.4) * 0.14;
+        const sway = Math.sin(timeSec * (1.9 + whip * 7.5) + i * 1.4) * (0.14 + whip * 0.62);
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(sway);
@@ -463,10 +673,12 @@ export class KalyeScene {
     }
     ctx.globalAlpha = 1;
 
-    // Glowing Filipino star parols
-    for (const parol of this.parols) {
-      const sway = Math.sin(timeSec * 1.3 + parol.phase) * 0.08;
-      this._drawParol(ctx, parol.x, parol.y, parol.r, sway, parol.accent, parol.core, timeSec + parol.phase);
+    // Glowing Filipino star parols (spin faster with shimmer when clicked!)
+    for (let i = 0; i < this.parols.length; i++) {
+      const parol = this.parols[i];
+      const boost = this.parolBoosts[i] || 0;
+      const sway = Math.sin(timeSec * (1.3 + boost * 8) + parol.phase) * (0.08 + boost * 0.45);
+      this._drawParol(ctx, parol.x, parol.y, parol.r * (1 + boost * 0.12), sway, parol.accent, parol.core, timeSec + parol.phase);
     }
 
     // Real-time colored specular rim-light reflections on corrugated yero roofs!

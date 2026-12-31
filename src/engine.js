@@ -204,6 +204,54 @@ export class FireworksEngine {
   }
 
   /**
+   * Emits blazing golden Filipino Lusis hand-sparkler star needles around `(x, y)`.
+   */
+  emitLusisSpark(x, y, vx = 0, vy = 0) {
+    if (this.particles.length >= LIMITS.MAX_PARTICLES) return;
+    const count = 6;
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 48 + Math.random() * 150;
+      this._pushParticle({
+        x: x + (Math.random() - 0.5) * 3,
+        y: y + (Math.random() - 0.5) * 3,
+        vx: vx * 0.08 + Math.cos(ang) * spd,
+        vy: vy * 0.08 + Math.sin(ang) * spd - 12,
+        gravity: 190,
+        drag: 0.93,
+        life: 0,
+        maxLife: 0.24 + Math.random() * 0.34,
+        size: i % 3 === 0 ? 2.5 : 1.7,
+        color: i % 4 === 0 ? '#ffffff' : i % 2 === 0 ? '#ffe896' : '#ffaa2c',
+        kind: i % 3 === 0 ? 'glitter' : 'spark',
+      });
+    }
+    this._addLight('#ffd978', 0.055);
+  }
+
+  /**
+   * Public easter-egg sparkle burst (used when clicking Parol, Lamp, or Sampayan).
+   */
+  emitMiniSparkle(x, y, color = '#ffcf56', count = 14) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 30 + Math.random() * 95;
+      this._pushParticle({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        gravity: 120,
+        drag: 0.94,
+        life: 0,
+        maxLife: 0.45 + Math.random() * 0.35,
+        size: 2.0,
+        color: i % 2 === 0 ? '#fff9d6' : color,
+        kind: 'glitter',
+      });
+    }
+  }
+
+  /**
    * Public launcher entry point. Handles optional user-clicked sky target `(tx, ty)`.
    */
   launch(fireworkId, targetX = null, targetY = null, options = {}) {
@@ -279,14 +327,15 @@ export class FireworksEngine {
     const clampedScale = clamp(scale, 4.4, 8.6);
     const count = 104;
 
-    // Parametric heart equation — splits smoothly into left & right drifting halves!
+    // Parametric heart equation — 2-stage heartbreak: blooms whole, then splits!
+    const crackDriftBase = 24;
     for (let i = 0; i < count; i++) {
       const t = (i / count) * Math.PI * 2;
       const hx = 16 * Math.pow(Math.sin(t), 3);
       const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
       const isLeft = Math.sin(t) < 0;
-      const crackDriftX = isLeft ? -18 - Math.random() * 14 : 18 + Math.random() * 14;
-      const speedMul = clampedScale * 1.45;
+      const crackDriftX = isLeft ? -crackDriftBase - Math.random() * 10 : crackDriftBase + Math.random() * 10;
+      const speedMul = clampedScale * 1.52;
       const col = i % 5 === 0 ? '#ffe6a8' : i % 3 === 0 ? '#c39bff' : '#ff6fa5';
       this._pushParticle({
         x,
@@ -296,13 +345,14 @@ export class FireworksEngine {
         gravity: 34,
         drag: 0.968,
         life: 0,
-        maxLife: 2.35 + Math.random() * 0.75,
+        maxLife: 2.55 + Math.random() * 0.75,
         size: 3.1 + Math.random() * 1.8,
         color: col,
         kind: 'willow',
         trail: [],
       });
     }
+    this.scene.triggerNeighborhoodChaos(0.35, false);
 
     // Inner shattering crack line down the middle
     for (let i = 0; i < 22; i++) {
@@ -344,18 +394,20 @@ export class FireworksEngine {
     }
 
     // Floating ghost-neon hugot text fading softly into the smoke
+    // Floating chat-bubble notification pill offset cleanly below the heart
     const label = spec.ghostTexts[Math.floor(Math.random() * spec.ghostTexts.length)];
     this._pushFlashText({
       text: label,
       x,
-      y: Math.max(this.scene.horizonY * 0.34, y + 6),
-      vy: -12,
+      y: Math.min(this.scene.horizonY * 0.56, y + 64),
+      vy: -9,
       color: '#ffd6e6',
       glow: '#ff4f93',
-      size: clamp(this.width * 0.032, 18, 28),
+      size: clamp(this.width * 0.022, 13, 18),
       life: 0,
-      maxLife: 2.6,
-      font: 'italic 700',
+      maxLife: 2.75,
+      font: '700',
+      bubble: true,
     });
   }
 
@@ -415,6 +467,9 @@ export class FireworksEngine {
     this.screenFlash = this.shakeEnabled ? 0.36 : 0.16;
     this.screenFlashColor = '#ffe8b8';
     if (this.shakeEnabled) this.shakeMag = Math.max(this.shakeMag, 19);
+    // Whips sampayan, wakes Marites, spooks roof cat, & triggers distant car alarm!
+    this.scene.triggerNeighborhoodChaos(1.25, true);
+    this._schedule(0.75, () => this.audio.playCarAlarm());
 
     // Vintage halftone comic sunburst flash
     this.sunbursts.push({
@@ -528,23 +583,53 @@ export class FireworksEngine {
   _launchSwarmIt(tx, ty, spec) {
     const sx = clamp(tx + (Math.random() - 0.5) * 70, 60, this.width - 60);
     const sy = this.scene.horizonY - 4;
-    this.audio.playLaunch('swarm-it', 0.65);
 
-    this._spawnRocket({
-      id: 'swarm-it',
-      x: sx,
-      y: sy,
-      sx,
-      sy,
-      tx,
-      ty,
-      duration: 0.64,
-      curve: (Math.random() - 0.5) * 74,
-      color: '#ffd23f',
-      trailRate: 0.95,
-      wobble: 14,
-      onArrive: () => this._detonateSwarmHive(tx, ty, spec),
-    });
+    // Rapid 3-tube cake box stagger before main hive bursts!
+    const tubes = [
+      { delay: 0, ox: -36, tyOff: 38, color: '#c8ff3d', isMain: false },
+      { delay: 0.16, ox: 36, tyOff: 44, color: '#ffd23f', isMain: false },
+      { delay: 0.3, ox: 0, tyOff: 0, color: '#ff9100', isMain: true },
+    ];
+    for (const tube of tubes) {
+      this._schedule(tube.delay, () => {
+        if (tube.isMain) this.audio.playLaunch('swarm-it', 0.65);
+        else this.audio.playMicroPop(0.11, 2900);
+        const tsx = clamp(sx + tube.ox, 60, this.width - 60);
+        const ttx = clamp(tx + tube.ox * 1.6, 70, this.width - 70);
+        const tty = clamp(ty + tube.tyOff, 80, this.scene.horizonY * 0.56);
+        this._spawnRocket({
+          id: 'swarm-it',
+          x: tsx,
+          y: sy,
+          sx: tsx,
+          sy,
+          tx: ttx,
+          ty: tty,
+          duration: tube.isMain ? 0.64 : 0.48,
+          curve: (Math.random() - 0.5) * 68,
+          color: tube.color,
+          trailRate: 0.95,
+          wobble: 14,
+          onArrive: () => {
+            if (tube.isMain) {
+              this._detonateSwarmHive(ttx, tty, spec);
+            } else {
+              this.audio.playMicroPop(0.12, 3900);
+              for (let k = 0; k < 22; k++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 60 + Math.random() * 140;
+                this._pushParticle({
+                  x: ttx, y: tty,
+                  vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                  gravity: 95, drag: 0.93, life: 0, maxLife: 0.55,
+                  size: 2.2, color: k % 2 === 0 ? '#d9ff3b' : '#ffd23f', kind: 'glitter',
+                });
+              }
+            }
+          },
+        });
+      });
+    }
   }
 
   _detonateSwarmHive(x, y, spec) {
@@ -554,6 +639,7 @@ export class FireworksEngine {
     this.screenFlash = Math.max(this.screenFlash, 0.24);
     this.screenFlashColor = '#fff4b0';
 
+    this.scene.triggerNeighborhoodChaos(0.55, false);
     // Luminous hexagonal honeycomb burst ring
     const hexR = 64;
     for (let side = 0; side < 6; side++) {
@@ -626,11 +712,13 @@ export class FireworksEngine {
      4. GOODBYE ETIVAC — 4-Act Cavite Warzone Salvo (Siren → 3x Salvo → Crossette → Willow)
      ---------------------------------------------------------------------- */
   _launchGoodbyeEtivac(tx, ty, spec) {
-    // Act 1: Siren sweep + red/blue strobing sky reflection + fake-out mini kwitis
-    this.audio.playEtivacSiren();
-    this.sirenTimer = 2.6;
+    // Act 1: Jeepney horn ("pot-pot-POOOOT!") + siren sweep + red/blue strobing yero flash
+    this.audio.playJeepneyHorn();
+    this._schedule(0.62, () => this.audio.playEtivacSiren());
+    this.sirenTimer = 2.8;
+    this.scene.triggerNeighborhoodChaos(1.45, true);
     this._pushFlashText({
-      text: '80000dB WARNING',
+      text: '80,000 dB WARNING',
       x: this.width * 0.5,
       y: Math.max(150, this.scene.horizonY * 0.38),
       vy: -6,
@@ -884,6 +972,12 @@ export class FireworksEngine {
   }
 
   _pushFlashText(item) {
+    // Prevent overlapping duplicate callouts when spamming rapid clicks
+    for (let i = this.flashTexts.length - 1; i >= 0; i--) {
+      if (this.flashTexts[i].text === item.text && this.flashTexts[i].life < this.flashTexts[i].maxLife * 0.72) {
+        this.flashTexts[i].life = this.flashTexts[i].maxLife * 0.72;
+      }
+    }
     if (this.flashTexts.length >= LIMITS.MAX_FLASH_TEXTS) this.flashTexts.shift();
     this.flashTexts.push(item);
   }
@@ -901,6 +995,9 @@ export class FireworksEngine {
         task.fn();
       }
     }
+
+    // Update reactive living kalye timers
+    this.scene.update(dt);
 
     // Decay screen FX
     this.lightIntensity *= Math.pow(0.18, dt);
@@ -1298,28 +1395,55 @@ export class FireworksEngine {
       ctx.restore();
     }
 
-    // 6. Floating ghost-hugot & meme callout typography
+    // 6. Floating ghost-hugot chat bubbles & meme callout typography
     for (const ft of this.flashTexts) {
       const p = ft.life / ft.maxLife;
       const fadeIn = Math.min(1, p * 6);
       const fadeOut = 1 - Math.pow(Math.max(0, (p - 0.35) / 0.65), 1.6);
-      const scale = 0.85 + Math.min(0.25, p * 1.4);
+      const scale = ft.bubble ? 0.96 + Math.min(0.06, p * 0.25) : 0.85 + Math.min(0.25, p * 1.4);
       ctx.save();
-      ctx.translate(ft.x, ft.y);
-      ctx.scale(scale, scale);
       ctx.globalAlpha = fadeIn * fadeOut;
-      ctx.font = `${ft.font || '900'} ${Math.round(ft.size)}px Bungee, Impact, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.shadowColor = ft.glow || '#ffcf56';
-      ctx.shadowBlur = 18;
-      if (ft.stroke) {
-        ctx.strokeStyle = ft.stroke;
-        ctx.lineWidth = 4.5;
-        ctx.strokeText(ft.text, 0, 0);
+      if (ft.bubble) {
+        const fontStr = `${ft.font || '700'} ${Math.round(ft.size)}px 'Plus Jakarta Sans', system-ui, sans-serif`;
+        ctx.font = fontStr;
+        const tw = ctx.measureText(ft.text).width;
+        const pw = tw + 24;
+        const ph = ft.size + 14;
+        const halfW = (pw * 0.5) * scale + 14;
+        const drawX = clamp(ft.x, halfW, Math.max(halfW, this.width - halfW));
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ctx.translate(drawX, ft.y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = 'rgba(28, 12, 40, 0.9)';
+        ctx.strokeStyle = 'rgba(255, 138, 184, 0.92)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, ph * 0.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffe5f0';
+        ctx.fillText(ft.text, 0, 0.5);
+      } else {
+        ctx.font = `${ft.font || '900'} ${Math.round(ft.size)}px Bungee, Impact, sans-serif`;
+        const halfW = ctx.measureText(ft.text).width * 0.5 * scale + 18;
+        const drawX = clamp(ft.x, halfW, Math.max(halfW, this.width - halfW));
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ctx.translate(drawX, ft.y);
+        ctx.scale(scale, scale);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = ft.glow || '#ffcf56';
+        ctx.shadowBlur = 18;
+        if (ft.stroke) {
+          ctx.strokeStyle = ft.stroke;
+          ctx.lineWidth = 4.5;
+          ctx.strokeText(ft.text, 0, 0);
+        }
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, 0, 0);
       }
-      ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, 0, 0);
       ctx.restore();
     }
 

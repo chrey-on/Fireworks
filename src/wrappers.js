@@ -207,9 +207,9 @@ export function renderWrapperSVG(id, prefix = 'w') {
           <rect x="23" y="75" width="74" height="33" rx="3" transform="rotate(-3.5 60 91)" fill="url(#${uid}_warn)" stroke="#0d0e1a" stroke-width="2.3" />
           <text x="60" y="88.5" text-anchor="middle" transform="rotate(-3.5 60 91)" font-family="Impact, Arial Black, sans-serif" font-size="8.6" fill="#d6002f" letter-spacing="0.9">GOODBYE</text>
           <text x="60" y="102.5" text-anchor="middle" transform="rotate(-3.5 60 91)" font-family="Impact, Arial Black, sans-serif" font-size="14" fill="#0d1324" letter-spacing="0.6">ETIVAC</text>
-          <!-- Mini badge: 80000dB -->
-          <rect x="33" y="122" width="54" height="10" rx="2" fill="#0e1628" stroke="#38e8ff" stroke-width="1.2" />
-          <text x="60" y="129.2" text-anchor="middle" font-family="monospace" font-size="6.1" font-weight="bold" fill="#38e8ff">80000dB • MAX</text>
+          <!-- Mini badge: 80,000 dB -->
+          <rect x="31" y="122" width="58" height="10" rx="2" fill="#0e1628" stroke="#38e8ff" stroke-width="1.2" />
+          <text x="60" y="129.2" text-anchor="middle" font-family="monospace" font-size="5.8" font-weight="bold" fill="#38e8ff">80K dB • MAX</text>
           <!-- Painted flame accent -->
           <path d="M51 54 C54 44, 58 49, 60 39 C63 48, 67 45, 69 54 C64 59, 56 59, 51 54 Z" fill="#ff5e1a" stroke="#fff3a1" stroke-width="1" />
         </svg>
